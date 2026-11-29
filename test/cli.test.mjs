@@ -67,6 +67,41 @@ test('an incomplete first run is not treated as a passing or failing test result
   assert.equal(data.tests[0].passed, 1);
 });
 
+test('duplicate JUnit identities are matched by occurrence without merging literal suffixes', t => {
+  const cwd = workspace(t);
+  writeFileSync(join(cwd, 'report.cjs'), `
+    const fs = require('node:fs');
+    const fails = fs.existsSync('marker');
+    if (fails) fs.unlinkSync('marker');
+    else fs.writeFileSync('marker', '');
+    fs.writeFileSync(process.env.FLAKY_HUNT_JUNIT, \`<testsuite name="suite">
+      <testcase name="repeat"/>
+      <testcase name="repeat">\${fails ? '<failure/>' : ''}</testcase>
+      <testcase name="repeat"><skipped/></testcase>
+      <testcase name="repeat #2"/>
+    </testsuite>\`);
+    process.exitCode = Number(fails);
+  `);
+  const args = ['--cwd', cwd, '--cmd', 'node report.cjs', '--runs', '2', '--fail-on-flaky'];
+  const result = run([...args, '--format', 'json']);
+  assert.equal(result.status, 1, result.stderr + result.stdout);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.completedRuns, 2);
+  assert.equal(report.duplicateTests, 2);
+  assert.equal(report.flakyTests, 1);
+  assert.deepEqual(report.tests.map(({ name, passed, failed, skipped }) => [name, passed, failed, skipped]), [
+    ['repeat #2 (duplicate)', 1, 1, 0],
+    ['repeat', 2, 0, 0],
+    ['repeat #2', 2, 0, 0],
+    ['repeat #3', 0, 0, 2],
+  ]);
+  for (const format of ['table', 'markdown']) {
+    const rendered = run([...args, '--format', format]);
+    assert.equal(rendered.status, 1, rendered.stderr + rendered.stdout);
+    assert.match(rendered.stdout, /Disambiguated 2 duplicate test entries by order of appearance/);
+  }
+});
+
 test('invalid run counts, ambiguous autodetection, and timeouts exit 2', () => {
   const invalid = run(['--runs', '0']);
   assert.equal(invalid.status, 2);

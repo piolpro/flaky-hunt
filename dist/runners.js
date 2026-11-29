@@ -3,7 +3,6 @@ import { closeSync, existsSync, openSync, readdirSync, readFileSync, statSync } 
 import { createRequire } from 'node:module';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { parseGo, parseJest, parseJUnit } from './parsers.js';
-import { testKey } from './report.js';
 export const runners = ['jest', 'vitest', 'pytest', 'go', 'custom'];
 export function detectRunner(cwd) {
     const files = readdirSync(cwd);
@@ -138,14 +137,9 @@ export async function runSuite(options, directory, run) {
         if (code !== 0 && !parsed.tests.some(test => test.outcome === 'failed')) {
             throw new Error(`Runner exited with code ${code} without a failing test; check the suite directly`);
         }
-        const seen = new Set();
         for (const test of parsed.tests) {
             if (options.runner === 'jest' && isAbsolute(test.suite))
                 test.suite = relative(options.cwd, test.suite);
-            const key = testKey(test.suite, test.name);
-            if (seen.has(key))
-                throw new Error(`Duplicate test identity: ${test.suite} › ${test.name}`);
-            seen.add(key);
         }
         return { run, durationMs: Date.now() - start, tests: parsed.tests };
     }
