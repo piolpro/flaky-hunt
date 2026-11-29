@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "jest": {
+    "testMatch": ["**/*.test.cjs"]
+  }
+}

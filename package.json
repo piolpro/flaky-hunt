@@ -1,0 +1,24 @@
+{
+  "name": "flaky-hunt",
+  "version": "0.1.0",
+  "description": "Find flaky tests by rerunning your test suite",
+  "license": "MIT",
+  "repository": "github:piolpro/flaky-hunt",
+  "type": "module",
+  "bin": { "flaky-hunt": "dist/cli.js" },
+  "files": ["dist/", "CHANGELOG.md"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "tsc",
+    "test": "npm run build && node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "saxes": "^6.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "jest": "^29.7.0",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.6"
+  }
+}
