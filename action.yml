@@ -1,0 +1,54 @@
+name: Flaky Hunt
+description: Rerun your test suite and publish per-test pass rates to the GitHub Actions job summary.
+branding:
+  icon: repeat
+  color: orange
+inputs:
+  runs:
+    description: Number of test suite attempts
+    default: '5'
+  runner:
+    description: jest, vitest, pytest, go, or custom (empty to auto-detect)
+    default: ''
+  cwd:
+    description: Project directory relative to the workflow workspace
+    default: '.'
+  cmd:
+    description: Custom shell command to write a JUnit XML report
+    default: ''
+  junit:
+    description: Custom command's JUnit path (empty to use FLAKY_HUNT_JUNIT)
+    default: ''
+  timeout:
+    description: Per-attempt timeout in seconds
+    default: '300'
+  fail-on-flaky:
+    description: Fail the workflow step if a test both passes and fails
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Install Flaky Hunt dependencies
+      shell: bash
+      run: npm ci --prefix "$GITHUB_ACTION_PATH" --omit=dev --ignore-scripts --no-audit --no-fund
+    - name: Rerun test suite
+      shell: bash
+      env:
+        FLAKY_INPUT_RUNS: ${{ inputs.runs }}
+        FLAKY_INPUT_RUNNER: ${{ inputs.runner }}
+        FLAKY_INPUT_CWD: ${{ inputs.cwd }}
+        FLAKY_INPUT_CMD: ${{ inputs.cmd }}
+        FLAKY_INPUT_JUNIT: ${{ inputs.junit }}
+        FLAKY_INPUT_TIMEOUT: ${{ inputs.timeout }}
+        FLAKY_INPUT_FAIL: ${{ inputs.fail-on-flaky }}
+      run: |
+        args=(--runs "$FLAKY_INPUT_RUNS" --cwd "$FLAKY_INPUT_CWD" --timeout "$FLAKY_INPUT_TIMEOUT" --format markdown)
+        if [[ -n "$FLAKY_INPUT_RUNNER" ]]; then args+=(--runner "$FLAKY_INPUT_RUNNER"); fi
+        if [[ -n "$FLAKY_INPUT_CMD" ]]; then args+=(--cmd "$FLAKY_INPUT_CMD"); fi
+        if [[ -n "$FLAKY_INPUT_JUNIT" ]]; then args+=(--junit "$FLAKY_INPUT_JUNIT"); fi
+        case "$FLAKY_INPUT_FAIL" in
+          true) args+=(--fail-on-flaky) ;;
+          false) ;;
+          *) echo 'fail-on-flaky must be true or false' >&2; exit 2 ;;
+        esac
+        node "$GITHUB_ACTION_PATH/dist/cli.js" "${args[@]}" >> "$GITHUB_STEP_SUMMARY"
