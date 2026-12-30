@@ -138,3 +138,11 @@ test('composite Action writes a step summary even when failing on flakiness', t 
   assert.equal(result.status, 1, result.stderr + result.stdout);
   assert.match(readFileSync(summary, 'utf8'), /1 flaky \/ 3 tests \(2\/2 runs completed; pytest\)[\s\S]*50\.0% \| yes/);
 });
+
+test('autodetect reads a UTF-8 BOM package manifest', t => {
+  const cwd = workspace(t);
+  writeFileSync(join(cwd, 'package.json'), '\uFEFF' + JSON.stringify({devDependencies: {jest: '1', vitest: '1'}}));
+  const r = run(['--cwd', cwd, '--runs', '1']);
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /Multiple runners detected \(jest, vitest\)/);
+});

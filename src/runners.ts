@@ -12,7 +12,7 @@ type Options = { cwd: string; runner: Runner; cmd?: string; junit?: string; time
 export function detectRunner(cwd: string): Runner {
   const files = readdirSync(cwd);
   const manifestPath = join(cwd, 'package.json');
-  const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')) : {};
+  const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8').replace(/^\uFEFF/, '')) : {};
   const dependencies = { ...manifest.dependencies, ...manifest.devDependencies };
   const matches: Runner[] = [];
   for (const runner of ['jest', 'vitest'] as const) {
@@ -50,7 +50,7 @@ function nodeRunner(cwd: string, name: 'jest' | 'vitest', args: string[]): Comma
   } catch {
     throw new Error(`Cannot find ${name} from ${cwd}; install the project's test dependencies first`);
   }
-  const { bin } = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  const { bin } = JSON.parse(readFileSync(manifestPath, 'utf8').replace(/^\uFEFF/, ''));
   return { file: process.execPath, args: [resolve(dirname(manifestPath), typeof bin === 'string' ? bin : bin[name]), ...args] };
 }
 
