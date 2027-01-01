@@ -7,7 +7,7 @@ export const runners = ['jest', 'vitest', 'pytest', 'go', 'custom'];
 export function detectRunner(cwd) {
     const files = readdirSync(cwd);
     const manifestPath = join(cwd, 'package.json');
-    const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')) : {};
+    const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8').replace(/^\uFEFF/, '')) : {};
     const dependencies = { ...manifest.dependencies, ...manifest.devDependencies };
     const matches = [];
     for (const runner of ['jest', 'vitest']) {
@@ -45,7 +45,7 @@ function nodeRunner(cwd, name, args) {
     catch {
         throw new Error(`Cannot find ${name} from ${cwd}; install the project's test dependencies first`);
     }
-    const { bin } = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    const { bin } = JSON.parse(readFileSync(manifestPath, 'utf8').replace(/^\uFEFF/, ''));
     return { file: process.execPath, args: [resolve(dirname(manifestPath), typeof bin === 'string' ? bin : bin[name]), ...args] };
 }
 function getCommand(options, report) {
